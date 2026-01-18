@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - ARGUS{% endblock %}
+
+{% block content %}
+<div class="aurora-container">
+    <div class="aurora-shape shape1"></div>
+    <div class="aurora-shape shape2"></div>
+</div>
+
+<div class="container page-container">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-transparent py-3 fade-in-section is-visible">
+        <a class="navbar-brand logo" href="{{ url_for('dashboard') }}">ARGUS</a>
+        <div class="ms-auto d-flex align-items-center">
+             <span class="navbar-text me-3 d-none d-md-inline">Welcome, {{ session.user_email or 'User' }}!</span>
+             <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">Logout</a>
+        </div>
+    </nav>
+
+    <div class="terminal-window mt-4 fade-in-section is-visible" style="animation-delay: 0.2s;">
+        <div class="terminal-header">
+            <div class="dots"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span></div>
+            <div class="terminal-title">~/dashboard</div>
+        </div>
+        <div class="terminal-body">
+            
+            <div class="row g-5">
+                <div class="col-lg-5">
+                    <div class="mb-5">
+                        <h5 class="fw-bold mb-3"><i class="bi bi-search me-2"></i>Scan Controls</h5>
+                        <form action="{{ url_for('scan_network') }}" method="POST" id="scan-form">
+                            <div class="mb-3">
+                                <label for="target_ip" class="form-label text-secondary">Target IP or Hostname</label>
+                                <input type="text" class="form-control" name="target_ip" id="target_ip" placeholder="e.g., 127.0.0.1" required>
+                            </div>
+                            <button type="submit" id="scan-button" class="btn btn-gradient w-100">Start Scan</button>
+                        </form>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-3"><i class="bi bi-clock-history me-2"></i>Scan History</h5>
+                        <div class="scan-history-container">
+                            <div class="list-group list-group-flush">
+                              {% if all_scans %}
+                                {% for scan in all_scans %}
+                                  <div class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center px-1">
+                                    <span>{{ scan.target }}</span>
+                                    <small class="text-secondary">{{ scan.timestamp.strftime('%Y-%m-%d %H:%M') }}</small>
+                                  </div>
+                                {% endfor %}
+                              {% else %}
+                                <div class="list-group-item bg-transparent text-secondary text-center px-0">No past scans found.</div>
+                              {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div>
+                        <h5 class="fw-bold mb-3 d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-file-earmark-text me-2"></i>Latest Scan Results</span>
+                            {% if latest_scan %}
+                                <a href="{{ url_for('download_report') }}" class="btn btn-outline-secondary btn-sm">Download Report</a>
+                            {% endif %}
+                        </h5>
+                        <div id="scan-results-content">
+                            {% if latest_scan and latest_scan.scan_details is mapping %}
+                                     {% for host_ip, details in latest_scan.scan_details.items() %}
+                                     <p class="mb-1"><strong class="text-secondary">Target:</strong> {{ host_ip }}</p>
+                                     <p class="mb-1"><strong class="text-secondary">Hostname:</strong> {{ details.hostname|default('N/A') }}</p>
+                                     <p class="mb-3"><strong class="text-secondary">OS:</strong> {{ details.os_details|default('N/A') }}</p>
+                                     <table class="table table-dark table-hover">
+                                         <thead><tr><th>Port</th><th>State</th><th>Service</th><th>Version</th></tr></thead>
+                                         <tbody>
+                                           {% if details.ports %}
+                                               {% for port, port_info in details.ports.items() if port_info.state == 'open' %}
+                                                 <tr>
+                                                     <td><strong>{{ port }}</strong></td>
+                                                     <td><span class="badge bg-success-subtle text-success-emphasis">{{ port_info.state }}</span></td>
+                                                     <td>{{ port_info.name|default('N/A') }}</td>
+                                                     <td>{{ port_info.version|default('') }}</td>
+                                                 </tr>
+                                               {% else %}
+                                                 <tr><td colspan="4" class="text-center text-secondary">No open ports found for this host.</td></tr>
+                                               {% endfor %}
+                                           {% else %}
+                                             <tr><td colspan="4" class="text-center text-secondary">No port information available.</td></tr>
+                                           {% endif %}
+                                         </tbody>
+                                     </table>
+                                 {% endfor %}
+                             {% else %}
+                                 <p class="text-secondary text-center pt-3">No scan has been run yet. Start a new scan to see results.</p>
+                             {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mt-5">
+                        <h5 class="fw-bold mb-3 d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-magic me-2"></i>AI Threat Analysis</span>
+                            <span class="badge bg-info-subtle text-info-emphasis rounded-pill"> ARGUS </span>
+                        </h5>
+                        
+                        <div id="ai-analysis-content">
+                            {% if analysis and analysis.findings %}
+                                <div class="accordion" id="findingsAccordion">
+                                    {% for finding in analysis.findings %}
+                                    <div class="accordion-item bg-transparent border-secondary">
+                                        <h2 class="accordion-header">
+                                            <button class="accordion-button collapsed bg-dark text-white" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ loop.index }}" aria-expanded="false">
+                                                 {{ finding.threat }}
+                                            </button>
+                                        </h2>
+                                        <div id="collapse-{{ loop.index }}" class="accordion-collapse collapse" data-bs-parent="#findingsAccordion">
+                                            <div class="accordion-body">
+                                                <p><strong>Description:</strong> {{ finding.description }}</p>
+                                                <strong>Mitigation Steps:</strong>
+                                                <ol class="mt-2">
+                                                    {% for step in finding.mitigation_steps %}
+                                                        <li>{{ step|safe }}</li>
+                                                    {% endfor %}
+                                                </ol>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <p class="text-secondary text-center pt-3">No analysis available. Run a scan to generate a report.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('scan-form').addEventListener('submit', function(event) {
+        const scanButton = document.getElementById('scan-button');
+        scanButton.disabled = true;
+        scanButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Scanning... Please wait.';
+    });
+</script>
+{% endblock %}
