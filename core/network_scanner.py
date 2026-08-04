@@ -1,7 +1,19 @@
 import subprocess
 import uuid
+import shutil
+import os
 from datetime import datetime
 import xml.etree.ElementTree as ET
+
+
+def get_nmap_path():
+    path = shutil.which("nmap")
+    if path:
+        return path
+    for default_path in [r"C:\Program Files (x86)\Nmap\nmap.exe", r"C:\Program Files\Nmap\nmap.exe"]:
+        if os.path.exists(default_path):
+            return default_path
+    return "nmap"
 
 
 def run_nmap_scan(target_ip, ports_to_scan):
@@ -14,9 +26,11 @@ def run_nmap_scan(target_ip, ports_to_scan):
         scan_id = str(uuid.uuid4())
         port_str = ",".join(map(str, ports_to_scan))
 
+        nmap_bin = get_nmap_path()
+
         # Nmap Command
         command = [
-            "nmap",
+            nmap_bin,
             "-sV",         # Service and version detection
             "-T4",         # Faster execution
             "-Pn",         # Skip host discovery (important for firewalled hosts)
