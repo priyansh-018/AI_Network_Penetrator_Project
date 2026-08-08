@@ -1,6 +1,11 @@
 Flask
-Flask-PyMongo
+supabase
 Flask-Login
 Werkzeug
 python-dotenv
 gunicorn
+flask-limiter
+flask-wtf
+bcrypt
+weasyprint
+requests

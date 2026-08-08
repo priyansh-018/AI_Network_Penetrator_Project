@@ -1,6 +1,6 @@
 /* --- GLOBAL STYLES & SETUP --- */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap');
 
 :root {
     --background-dark: #0a0a0a;
@@ -10,6 +10,10 @@
     --card-border: rgba(255, 255, 255, 0.1);
     --accent-glow-1: #6a0dad;
     --accent-glow-2: #3a86ff;
+    --accent-purple: #7c3aed;
+    --accent-indigo: #4f46e5;
+    --accent-orange: #f97316;
+    --accent-green: #22c55e;
     --accent-gradient: linear-gradient(90deg, #8338ec, #3a86ff);
 }
 
@@ -18,6 +22,7 @@ body {
     font-family: 'Inter', sans-serif;
     color: var(--text-primary);
     overflow-x: hidden;
+    margin: 0;
 }
 
 /* --- Flash Message Container --- */
@@ -31,13 +36,11 @@ body {
     max-width: 500px;
 }
 
-
 /* --- NAVIGATION & LOGO --- */
 .navbar {
     padding: 1rem 0;
 }
 
-/* **CHANGE**: Updated styles for the new text-based logo */
 .logo {
     font-family: 'Montserrat', sans-serif;
     font-weight: 700;
@@ -51,7 +54,6 @@ body {
     color: var(--text-primary);
     transform: scale(1.05);
 }
-
 
 /* --- DYNAMIC BACKGROUNDS (Aurora & Spline) --- */
 .aurora-container {
@@ -82,6 +84,9 @@ body {
 spline-viewer {
     position: absolute; top: 0; left: 0;
     width: 100%; height: 100%; outline: none;
+}
+spline-viewer::part(logo) {
+    display: none !important;
 }
 .spline-overlay {
     position: absolute; top: 0; left: 0;
@@ -156,8 +161,12 @@ spline-viewer {
 .logo-marquee:after { right: 0; background: linear-gradient(to left, var(--background-dark), transparent); }
 .logo-slide { display: inline-block; animation: 35s slide infinite linear; }
 .logo-slide img {
-    height: 45px;
-    margin: 0 40px; filter: grayscale(1) brightness(0.7);
+    height: 45px !important;
+    max-height: 45px !important;
+    width: auto !important;
+    max-width: 160px !important;
+    object-fit: contain !important;
+    margin: 0 40px !important; filter: grayscale(1) brightness(0.7);
     opacity: 0.7; transition: filter 0.3s ease, opacity 0.3s ease;
 }
 .logo-slide img:hover { filter: grayscale(0) brightness(1); opacity: 1; }
@@ -182,7 +191,305 @@ footer { padding: 3rem 0; color: var(--text-secondary); background-color: transp
 .nav-pills .nav-link { color: var(--text-secondary); }
 .nav-pills .nav-link.active { background: var(--accent-gradient); color: white; }
 
-/* --- DASHBOARD STYLES --- */
+/* ==========================================================================
+   SCREEN 1: ANIMATED AUTH CARD (LOGIN / SIGN UP TOGGLE)
+   ========================================================================== */
+
+.auth-modal-dialog {
+    max-width: 780px !important;
+}
+
+.auth-card-container {
+    background: #141414;
+    border-radius: 24px;
+    border: 1px solid rgba(124, 58, 237, 0.3);
+    box-shadow: 0 0 50px rgba(124, 58, 237, 0.22);
+    position: relative;
+    overflow: hidden;
+    min-height: 520px;
+    display: flex;
+}
+
+.auth-split-wrapper {
+    display: flex;
+    width: 100%;
+    min-height: 520px;
+    position: relative;
+    overflow: hidden;
+}
+
+.auth-form-panel {
+    width: 50%;
+    padding: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    z-index: 10;
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+}
+
+.auth-purple-panel {
+    width: 50%;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5, #5b21b6);
+    padding: 2.5rem;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    z-index: 20;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), clip-path 0.6s ease;
+}
+
+.auth-split-wrapper.mode-login .auth-form-panel {
+    transform: translateX(0%);
+}
+.auth-split-wrapper.mode-login .auth-purple-panel {
+    right: 0;
+    clip-path: polygon(15% 0, 100% 0, 100% 100%, 0% 100%);
+}
+
+.auth-split-wrapper.mode-signup .auth-form-panel {
+    transform: translateX(100%);
+}
+.auth-split-wrapper.mode-signup .auth-purple-panel {
+    right: 50%;
+    clip-path: polygon(0 0, 85% 0, 100% 100%, 0 100%);
+}
+
+.input-underline-group {
+    position: relative;
+    margin-bottom: 1.25rem;
+}
+
+.input-underline-group input {
+    width: 100%;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 2px solid #334155 !important;
+    border-radius: 0 !important;
+    color: #ffffff !important;
+    padding: 10px 35px 10px 0 !important;
+    font-size: 14px;
+    outline: none !important;
+    box-shadow: none !important;
+    transition: border-color 0.25s ease;
+}
+
+.input-underline-group input:focus {
+    border-bottom-color: #8b5cf6 !important;
+}
+
+.input-underline-group .input-icon {
+    position: absolute;
+    right: 5px;
+    top: 12px;
+    color: #64748b;
+    pointer-events: none;
+    font-size: 16px;
+}
+
+.btn-pill-purple {
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    border: none;
+    color: white;
+    font-weight: 700;
+    padding: 12px 24px;
+    border-radius: 9999px;
+    width: 100%;
+    box-shadow: 0 8px 20px rgba(124, 58, 237, 0.35);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    cursor: pointer;
+}
+
+.btn-pill-purple:hover {
+    transform: scale(1.02);
+    box-shadow: 0 12px 28px rgba(124, 58, 237, 0.5);
+    color: white;
+}
+
+.btn-outline-white-pill {
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    background: transparent;
+    color: white;
+    font-weight: 700;
+    padding: 10px 28px;
+    border-radius: 9999px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.25s ease;
+    cursor: pointer;
+}
+
+.btn-outline-white-pill:hover {
+    background: white;
+    color: #7c3aed;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+}
+
+/* ==========================================================================
+   SCREEN 2: OTP VERIFICATION CARD & PAC-MAN ANIMATION
+   ========================================================================== */
+
+.otp-card {
+    background: #141414;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+    max-width: 480px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    text-align: center;
+}
+
+.otp-drag-handle {
+    width: 48px;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+    margin: 0 auto 20px auto;
+}
+
+.otp-box-grid {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    position: relative;
+    margin: 25px 0;
+}
+
+.otp-box {
+    width: 50px;
+    height: 60px;
+    border-radius: 12px;
+    background: #0b0f19;
+    border: 1px solid #334155;
+    color: #38bdf8;
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    font-family: monospace;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.otp-box:focus {
+    border-color: var(--accent-orange) !important;
+    box-shadow: 0 0 20px rgba(249, 115, 22, 0.45) !important;
+    transform: scale(1.05);
+}
+
+.pacman-stage {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    left: 0;
+    z-index: 50;
+    pointer-events: none;
+    transition: left 1.4s linear;
+}
+
+.pacman-body {
+    position: relative;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #facc15;
+    box-shadow: 0 0 20px rgba(250, 204, 21, 0.7);
+}
+
+.pacman-mouth-top {
+    position: absolute;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #facc15;
+    clip-path: polygon(100% 0, 100% 50%, 0 50%, 0 0);
+    animation: chompTop 0.25s infinite ease-in-out;
+}
+
+.pacman-mouth-bottom {
+    position: absolute;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #facc15;
+    clip-path: polygon(100% 50%, 100% 100%, 0 100%, 0 50%);
+    animation: chompBottom 0.25s infinite ease-in-out;
+}
+
+@keyframes chompTop {
+    0%, 100% { transform: rotate(-35deg); }
+    50% { transform: rotate(0deg); }
+}
+
+@keyframes chompBottom {
+    0%, 100% { transform: rotate(35deg); }
+    50% { transform: rotate(0deg); }
+}
+
+.pacman-eye {
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #000;
+    z-index: 60;
+}
+
+.otp-box.eaten {
+    transform: scale(0) rotate(45deg) !important;
+    opacity: 0 !important;
+    transition: transform 0.2s ease, opacity 0.2s ease !important;
+}
+
+.verified-circle {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: rgba(34, 197, 94, 0.15);
+    border: 2px solid #22c55e;
+    box-shadow: 0 0 40px rgba(34, 197, 94, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 20px auto;
+    position: relative;
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes popIn {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+.confetti-particle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    animation: floatConfetti 2s infinite ease-out;
+    pointer-events: none;
+}
+
+@keyframes floatConfetti {
+    0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) rotate(360deg); opacity: 0; }
+}
+
+/* --- TERMINAL DASHBOARD STYLES --- */
 .terminal-window {
     background: var(--card-bg); border: 1px solid var(--card-border);
     border-radius: 12px; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);

@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Email - ARGUS{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-center min-vh-100 py-5" style="background-color: #0a0a0a;">
+    <div class="otp-card">
+        <!-- Top Drag-Handle Bar (Bottom-Sheet Style) -->
+        <div class="otp-drag-handle"></div>
+
+        <!-- Back Button -->
+        <a href="{{ url_for('landing') }}" class="position-absolute start-0 top-0 m-4 text-secondary text-decoration-none hover-white" title="Back to Home">
+            <i class="bi bi-arrow-left fs-5"></i>
+        </a>
+
+        <!-- Header Icon -->
+        <div class="w-12 h-12 rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; background: rgba(249, 115, 22, 0.15); border: 1px solid rgba(249, 115, 22, 0.3); color: #f97316;">
+            <i class="bi bi-shield-check fs-4"></i>
+        </div>
+
+        <!-- Title & Subtext -->
+        <h2 class="fw-bold text-white mb-2 fs-3">Let's verify your code</h2>
+        <p class="text-secondary small mb-4">
+            We sent a 6-digit verification code to <br>
+            <strong class="text-light">{{ email }}</strong>
+        </p>
+
+        <!-- Hidden Main Form for Submission -->
+        <form id="otpForm" action="{{ url_for('verify_otp_page') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="otp" id="fullOtpInput">
+
+            <!-- OTP Input Box Grid with Pac-Man Overlay -->
+            <div class="position-relative">
+                <div class="otp-box-grid" id="otpBoxGrid">
+                    <input type="text" class="otp-box" maxlength="1" pattern="[0-9]" inputmode="numeric" autofocus data-index="0">
+                    <input type="text" class="otp-box" maxlength="1" pattern="[0-9]" inputmode="numeric" data-index="1">
+                    <input type="text" class="otp-box" maxlength="1" pattern="[0-9]" inputmode="numeric" data-index="2">
+                    <input type="text" class="otp-box" maxlength="1" pattern="[0-9]" inputmode="numeric" data-index="3">
+                    <input type="text" class="otp-box" maxlength="1" pattern="[0-9]" inputmode="numeric" data-index="4">
+                    <input type="text" class="otp-box" maxlength="1" pattern="[0-9]" inputmode="numeric" data-index="5">
+                </div>
+
+                <!-- Animated Pac-Man Stage (Chomping Mouth) -->
+                <div id="pacmanStage" class="pacman-stage d-none">
+                    <div class="pacman-body">
+                        <div class="pacman-eye"></div>
+                        <div class="pacman-mouth-top"></div>
+                        <div class="pacman-mouth-bottom"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button (Manual Fallback if needed) -->
+            <button type="submit" id="submitBtn" class="btn btn-pill-purple py-2.5 fs-6 fw-semibold mb-3">
+                Verify Code &rarr;
+            </button>
+        </form>
+
+        <!-- Resend Link & Timer -->
+        <div class="text-center mt-3">
+            <span class="text-secondary small">Didn't receive the code?</span>
+            <form action="{{ url_for('resend_otp') }}" method="POST" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" id="resendBtn" class="btn btn-link text-decoration-none p-0 ms-1 small text-info fw-semibold">Resend OTP</button>
+            </form>
+            <div id="timerText" class="text-secondary small mt-1 d-none">
+                Resend code in <span id="countdownSec" class="text-warning font-mono fw-bold">30</span>s
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const boxes = document.querySelectorAll('.otp-box');
+        const fullOtpInput = document.getElementById('fullOtpInput');
+        const otpForm = document.getElementById('otpForm');
+        const pacmanStage = document.getElementById('pacmanStage');
+        const otpBoxGrid = document.getElementById('otpBoxGrid');
+
+        // Auto-advance & retreat focus logic
+        boxes.forEach((box, idx) => {
+            box.addEventListener('input', (e) => {
+                const val = e.target.value;
+                if (!/^\d*$/.test(val)) {
+                    e.target.value = '';
+                    return;
+                }
+                if (val && idx < boxes.length - 1) {
+                    boxes[idx + 1].focus();
+                }
+                checkFullOtp();
+            });
+
+            box.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !box.value && idx > 0) {
+                    boxes[idx - 1].focus();
+                }
+            });
+
+            box.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const pasted = (e.clipboardData || window.clipboardData).getData('text').trim();
+                if (/^\d{6}$/.test(pasted)) {
+                    const digits = pasted.split('');
+                    digits.forEach((d, i) => {
+                        if (boxes[i]) boxes[i].value = d;
+                    });
+                    boxes[5].focus();
+                    checkFullOtp();
+                }
+            });
+        });
+
+        // Trigger Pac-Man Chomping Animation on 6 Digits Complete
+        function checkFullOtp() {
+            const entered = Array.from(boxes).map(b => b.value).join('');
+            if (entered.length === 6) {
+                fullOtpInput.value = entered;
+                triggerPacman(entered);
+            }
+        }
+
+        function triggerPacman(enteredCode) {
+            // Show Pac-Man overlay
+            pacmanStage.classList.remove('d-none');
+            pacmanStage.style.left = '0%';
+
+            // Disable input boxes
+            boxes.forEach(b => b.disabled = true);
+
+            // Animate Pac-Man across the boxes
+            let step = 0;
+            const interval = setInterval(() => {
+                if (step < boxes.length) {
+                    boxes[step].classList.add('eaten');
+                    step++;
+                } else {
+                    clearInterval(interval);
+                }
+            }, 200);
+
+            // Slide Pac-Man to right end
+            setTimeout(() => {
+                pacmanStage.style.left = '85%';
+            }, 50);
+
+            // Auto submit form when Pac-Man completes chomping
+            setTimeout(() => {
+                otpForm.submit();
+            }, 1400);
+        }
+    });
+</script>
+{% endblock %}

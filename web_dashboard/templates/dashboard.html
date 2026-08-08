@@ -12,7 +12,8 @@
     <nav class="navbar navbar-expand-lg navbar-dark bg-transparent py-3 fade-in-section is-visible">
         <a class="navbar-brand logo" href="{{ url_for('dashboard') }}">ARGUS</a>
         <div class="ms-auto d-flex align-items-center">
-             <span class="navbar-text me-3 d-none d-md-inline">Welcome, {{ session.user_email or 'User' }}!</span>
+             <span class="navbar-text me-3 d-none d-md-inline">Welcome, {{ session.user_name or session.user_email or 'User' }}!</span>
+             <button class="btn btn-outline-info me-3" data-bs-toggle="modal" data-bs-target="#dashboardSupportModal"><i class="bi bi-headset me-1"></i> Support</button>
              <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">Logout</a>
         </div>
     </nav>
@@ -29,6 +30,7 @@
                     <div class="mb-5">
                         <h5 class="fw-bold mb-3"><i class="bi bi-search me-2"></i>Scan Controls</h5>
                         <form action="{{ url_for('scan_network') }}" method="POST" id="scan-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <div class="mb-3">
                                 <label for="target_ip" class="form-label text-secondary">Target IP or Hostname</label>
                                 <input type="text" class="form-control" name="target_ip" id="target_ip" placeholder="e.g., 127.0.0.1" required>
@@ -44,7 +46,7 @@
                                 {% for scan in all_scans %}
                                   <div class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center px-1">
                                     <span>{{ scan.target }}</span>
-                                    <small class="text-secondary">{{ scan.timestamp.strftime('%Y-%m-%d %H:%M') }}</small>
+                                    <small class="text-secondary">{{ scan.timestamp[:16]|replace('T', ' ') if scan.timestamp is string else scan.timestamp.strftime('%Y-%m-%d %H:%M') }}</small>
                                   </div>
                                 {% endfor %}
                               {% else %}
@@ -135,9 +137,71 @@
         </div>
     </div>
 </div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     FLOATING SUPPORT BUTTON (FAB)
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<button class="btn btn-pill-purple shadow-lg position-fixed bottom-0 end-0 m-4 d-flex align-items-center justify-content-center"
+        data-bs-toggle="modal" data-bs-target="#dashboardSupportModal"
+        style="width: 56px; height: 56px; border-radius: 50%; z-index: 1000; box-shadow: 0 10px 30px rgba(124, 58, 237, 0.5);"
+        title="Need Help? Contact Support">
+    <i class="bi bi-headset fs-4 text-white"></i>
+</button>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     DASHBOARD SUPPORT MODAL
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="dashboardSupportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: #141414; border: 1px solid rgba(124, 58, 237, 0.3); border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-white"><i class="bi bi-headset me-2 text-purple"></i>ARGUS Security Support</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-secondary small mb-4">Have an issue with a scan or need technical assistance? Submit a ticket and our security engineers will reach out to you.</p>
+                <form action="{{ url_for('contact_form') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="mb-3">
+                        <label class="form-label text-light small fw-semibold">Your Name</label>
+                        <input type="text" name="name" class="form-control bg-dark border-secondary text-white" value="{{ session.user_name or '' }}" placeholder="Your Name" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-light small fw-semibold">Your Email</label>
+                        <input type="email" name="email" class="form-control bg-dark border-secondary text-white" value="{{ session.user_email or '' }}" placeholder="name@example.com" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-light small fw-semibold">Issue Category</label>
+                        <select name="category" class="form-select bg-dark border-secondary text-white">
+                            <option value="Scan Technical Error">Scan / Technical Error</option>
+                            <option value="AI Report Clarification">AI Threat Analysis Clarification</option>
+                            <option value="Account & Security Access">Account & Security Access</option>
+                            <option value="General Query">General Inquiry</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-light small fw-semibold">Describe Your Issue / Problem</label>
+                        <textarea name="message" class="form-control bg-dark border-secondary text-white" rows="4" placeholder="Explain what happened or what you need help with..." required></textarea>
+                    </div>
+
+                    <div class="mb-3 d-flex justify-content-center">
+                        <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="dark" id="turnstile-dashboard-support"></div>
+                    </div>
+
+                    <button type="submit" class="btn btn-pill-purple w-100 py-2.5">Submit Support Request 🚀</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script>
     document.getElementById('scan-form').addEventListener('submit', function(event) {
         const scanButton = document.getElementById('scan-button');
