@@ -51,7 +51,7 @@ limiter = Limiter(
 # Supabase Connection
 supabase: Client = create_client(Config.SUPABASE_URL, Config.SUPABASE_KEY)
 
-# ── Dummy hash for constant-time comparison when user doesn't exist ────────
+# ── Dummy hash for constant-time comparison when user doesn't exist ────
 # Pre-compute once at startup so login timing is identical for real vs fake users.
 _DUMMY_PASSWORD_HASH = generate_password_hash("dummy_password_for_timing_equalization")
 
