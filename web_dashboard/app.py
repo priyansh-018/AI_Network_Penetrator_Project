@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, session, redirect, url_for, flash, Response
+from flask import Flask, render_template, request, session, redirect, url_for, flash, Response, jsonify
 try:
     from weasyprint import HTML as WeasyHTML
 except ImportError:
@@ -280,16 +280,21 @@ def signup():
 def verify_otp_page():
     pending = session.get('pending_signup')
     if not pending:
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json or request.form.get('ajax') == 'true':
+            return jsonify({"success": False, "message": "No pending signup session found."}), 400
         flash('No pending signup session found. Please sign up again.', 'warning')
         return redirect(url_for('landing'))
 
     if request.method == 'POST':
         user_otp = request.form.get('otp', '').strip()
+        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json or request.form.get('ajax') == 'true'
 
         # Check attempt limit
         attempts = pending.get('otp_attempts', 0)
         if attempts >= Config.OTP_MAX_ATTEMPTS:
             session.pop('pending_signup', None)
+            if is_ajax:
+                return jsonify({"success": False, "message": "Too many invalid attempts. Please sign up again.", "redirect_url": url_for('landing')}), 400
             flash('Too many invalid attempts. Please sign up again.', 'danger')
             return redirect(url_for('landing'))
 
@@ -297,6 +302,8 @@ def verify_otp_page():
         otp_created_at = pending.get('otp_created_at', 0)
         if time.time() - otp_created_at > Config.OTP_EXPIRY_SECONDS:
             session.pop('pending_signup', None)
+            if is_ajax:
+                return jsonify({"success": False, "message": "Verification code has expired. Please sign up again.", "redirect_url": url_for('landing')}), 400
             flash('Verification code has expired. Please sign up again.', 'danger')
             return redirect(url_for('landing'))
 
@@ -315,16 +322,27 @@ def verify_otp_page():
                 session.pop('pending_signup', None)
 
                 flash('Email verified successfully! Welcome to ARGUS.', 'success')
+
+                if is_ajax:
+                    return jsonify({"success": True, "redirect_url": url_for('dashboard')})
+
                 return redirect(url_for('dashboard'))
             except Exception as e:
                 print("[Supabase Insert User Error]:", e)
+                if is_ajax:
+                    return jsonify({"success": False, "message": "Signup could not be completed. Please try again."}), 500
                 flash('Signup could not be completed. Please try again.', 'danger')
         else:
             # Increment attempt counter
             pending['otp_attempts'] = attempts + 1
             session['pending_signup'] = pending
             remaining = Config.OTP_MAX_ATTEMPTS - pending['otp_attempts']
-            flash(f'Invalid verification code. {remaining} attempt(s) remaining.', 'danger')
+            err_msg = f'Invalid verification code. {remaining} attempt(s) remaining.'
+
+            if is_ajax:
+                return jsonify({"success": False, "message": err_msg}), 400
+
+            flash(err_msg, 'danger')
 
     return render_template('otp.html', email=pending.get('email'))
 

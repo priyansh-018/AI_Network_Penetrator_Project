@@ -19,13 +19,10 @@
 </nav>
 
 <header class="hero-section">
-    <div class="spline-background-container">
-        <div class="spline-overlay"></div>
-        <spline-viewer id="spline-scene" url="https://prod.spline.design/kKPei8uocWLqMUSh/scene.splinecode"></spline-viewer>
-    </div>
-
-    <div class="container hero-content-container">
-        <button class="btn btn-gradient btn-lg" data-bs-toggle="modal" data-bs-target="#authModal">Get Started Now</button>
+    <div class="container hero-content-container text-center">
+        <h1 class="hero-headline-argus">ARGUS</h1>
+        <p class="hero-subheadline">Next-Generation AI Network Security & Automated Vulnerability Auditing</p>
+        <button class="btn btn-gradient btn-lg px-5 py-3 shadow-lg" data-bs-toggle="modal" data-bs-target="#authModal">Get Started Now</button>
     </div>
 </header>
 
@@ -88,7 +85,7 @@
 <!-- ═══════════════════════════════════════════════════════════════════════════
      SCREEN 1: ANIMATED AUTH MODAL (LOGIN / SIGN UP TOGGLE CARD)
      ═══════════════════════════════════════════════════════════════════════════ -->
-<div class="modal fade" id="authModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="authModal" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered auth-modal-dialog">
         <div class="modal-content bg-transparent border-0">
             <div class="auth-card-container">
@@ -188,7 +185,7 @@
 <!-- ═══════════════════════════════════════════════════════════════════════════
      CONTACT US / MAIL PROBLEM MODAL
      ═══════════════════════════════════════════════════════════════════════════ -->
-<div class="modal fade" id="contactModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="contactModal" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content" style="background: #141414; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
             <div class="modal-header border-0 pb-0">
@@ -229,7 +226,6 @@
 
 {% block scripts %}
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script type="module" src="https://unpkg.com/@splinetool/viewer@1.10.64/build/spline-viewer.js"></script>
 
 <script>
     function switchToSignUp() {
@@ -267,38 +263,6 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-        const splineScene = document.getElementById('spline-scene');
-        if(splineScene) {
-            const hideSplineWatermark = () => {
-                const shadow = splineScene.shadowRoot;
-                if (shadow) {
-                    if (!shadow.querySelector('#hide-spline-logo-style')) {
-                        const style = document.createElement('style');
-                        style.id = 'hide-spline-logo-style';
-                        style.textContent = `
-                            #logo, a, [href*="spline"], [class*="watermark"], [class*="logo"] {
-                                display: none !important;
-                                opacity: 0 !important;
-                                visibility: hidden !important;
-                                pointer-events: none !important;
-                            }
-                        `;
-                        shadow.appendChild(style);
-                    }
-                    const elementsToHide = shadow.querySelectorAll('#logo, a, [href*="spline"], div');
-                    elementsToHide.forEach(el => {
-                        if (el.id === 'logo' || el.tagName === 'A' || (el.innerText && el.innerText.includes('Spline'))) {
-                            el.style.display = 'none';
-                            el.style.opacity = '0';
-                            el.style.visibility = 'hidden';
-                        }
-                    });
-                }
-            };
-            splineScene.addEventListener('load', hideSplineWatermark);
-            setInterval(hideSplineWatermark, 300);
-        }
-
         const sections = document.querySelectorAll('.fade-in-section');
         const observer = new IntersectionObserver(entries => {
             entries.forEach(entry => {

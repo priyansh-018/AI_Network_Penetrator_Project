@@ -44,8 +44,9 @@
                 <!-- Animated Pac-Man Stage (Chomping Mouth) -->
                 <div id="pacmanStage" class="pacman-stage d-none">
                     <div class="pacman-body">
-                        <div class="pacman-eye"></div>
-                        <div class="pacman-mouth-top"></div>
+                        <div class="pacman-mouth-top">
+                            <div class="pacman-eye"></div>
+                        </div>
                         <div class="pacman-mouth-bottom"></div>
                     </div>
                 </div>
@@ -148,10 +149,92 @@
                 pacmanStage.style.left = '85%';
             }, 50);
 
-            // Auto submit form when Pac-Man completes chomping
+            // Send AJAX Verification Request when Pac-Man finishes chomping
             setTimeout(() => {
-                otpForm.submit();
+                const formData = new FormData(otpForm);
+                formData.append('ajax', 'true');
+
+                fetch(otpForm.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        showSuccessAnimation(data.redirect_url);
+                    } else {
+                        // Reset on failure
+                        resetPacmanAndBoxes(data.message || 'Invalid verification code.');
+                        if (data.redirect_url) {
+                            setTimeout(() => { window.location.href = data.redirect_url; }, 1500);
+                        }
+                    }
+                })
+                .catch(err => {
+                    console.error('[OTP Error]:', err);
+                    otpForm.submit(); // fallback to standard submit if fetch fails
+                });
             }, 1400);
+        }
+
+        function showSuccessAnimation(redirectUrl) {
+            // Hide input grid & Pacman
+            otpBoxGrid.style.display = 'none';
+            pacmanStage.style.display = 'none';
+            const submitBtn = document.getElementById('submitBtn');
+            if (submitBtn) submitBtn.style.display = 'none';
+
+            // Create Verified Success Circle
+            const verifiedContainer = document.createElement('div');
+            verifiedContainer.className = 'verified-circle';
+            verifiedContainer.innerHTML = '<i class="bi bi-check-lg text-emerald fs-1 fw-bold"></i>';
+
+            // Generate Exploding Confetti Particles
+            const colors = ['#22c55e', '#4ade80', '#86efac', '#10b981', '#34d399'];
+            for (let i = 0; i < 28; i++) {
+                const p = document.createElement('div');
+                p.className = 'confetti-particle';
+                const angle = (i / 28) * 360;
+                const dist = 45 + Math.random() * 65;
+                const dx = Math.cos(angle * Math.PI / 180) * dist + 'px';
+                const dy = Math.sin(angle * Math.PI / 180) * dist + 'px';
+                const size = (4 + Math.random() * 8) + 'px';
+
+                p.style.setProperty('--dx', dx);
+                p.style.setProperty('--dy', dy);
+                p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                p.style.width = size;
+                p.style.height = size;
+                p.style.borderRadius = Math.random() > 0.4 ? '50%' : '2px';
+                p.style.left = '50%';
+                p.style.top = '50%';
+
+                verifiedContainer.appendChild(p);
+            }
+
+            otpBoxGrid.parentNode.appendChild(verifiedContainer);
+
+            // Delay redirect so user views the success animation
+            setTimeout(() => {
+                window.location.href = redirectUrl || '/dashboard';
+            }, 1800);
+        }
+
+        function resetPacmanAndBoxes(errMsg) {
+            pacmanStage.classList.add('d-none');
+            pacmanStage.style.left = '0%';
+            boxes.forEach(b => {
+                b.disabled = false;
+                b.value = '';
+                b.classList.remove('eaten');
+            });
+            boxes[0].focus();
+            if (errMsg) {
+                alert(errMsg);
+            }
         }
     });
 </script>

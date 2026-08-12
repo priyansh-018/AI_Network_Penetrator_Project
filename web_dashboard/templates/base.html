@@ -15,6 +15,9 @@
 </head>
 <body data-bs-theme="dark">
 
+    <!-- ═══ Global MoltenMetal WebGL Background ═══ -->
+    <div id="molten-bg" class="molten-bg-container"></div>
+
     <div class="flash-messages-container">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
@@ -33,6 +36,42 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Disable Bootstrap's internal modal focus-trap to prevent Cloudflare Turnstile iframe from hijacking input focus
+        if (window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.prototype._enforceFocus = function() {};
+        }
+    </script>
+
+    <!-- ═══ MoltenMetal WebGL Init (ES Module) ═══ -->
+    <script type="module">
+        import { Renderer, Program, Mesh, Triangle } from 'https://cdn.jsdelivr.net/npm/ogl@1.0.11/+esm';
+        import MoltenMetal from '{{ url_for("static", filename="molten-metal.js") }}';
+
+        const container = document.getElementById('molten-bg');
+        if (container) {
+            new MoltenMetal(container, { Renderer, Program, Mesh, Triangle }, {
+                color1: '#5227FF',
+                color2: '#FF9FFC',
+                color3: '#FFFFFF',
+                speed: 0.35,
+                scale: 4,
+                detail: 3,
+                glow: 1.6,
+                coreSize: 0.1,
+                swirl: 1,
+                fold: -0.2,
+                blackPoint: 0.05,
+                brightness: 1.3,
+                colorMode: 'molten',
+                grain: true,
+                grainIntensity: 0.05,
+                mouseInteraction: true,
+                mouseStrength: 0.3,
+                opacity: 1.0
+            });
+        }
+    </script>
     
     {% block scripts %}{% endblock %}
 </body>
