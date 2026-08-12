@@ -9,3 +9,6 @@ flask-wtf
 bcrypt
 weasyprint
 requests
+joblib
+scikit-learn
+pandas
